@@ -5,6 +5,8 @@ import { GUICOS_NOOP_LOGGER, IGuicosLogger } from "./GuicosLogger";
 export interface GuicosRegistryOptions {
     /** Default: retain. Instance disposal and prefab caching are independent. */
     prefabCachePolicy?: "retain" | "releaseUnused";
+    /** Prefab IDs kept warm across close/reopen even under releaseUnused. */
+    retainPrefabIds?: readonly string[];
     /** Called after this registry relinquishes an asset reference. */
     onPrefabReleased?: (id: string, prefab: Prefab) => void;
 }
@@ -78,7 +80,8 @@ export class GuicosPrefabCache {
         const entry = this.entries.get(id);
         if (entry === undefined) return;
         entry.users = Math.max(0, entry.users - 1);
-        if (this.disposed || this.options.prefabCachePolicy === "releaseUnused") this.releaseUnused(id);
+        if (this.disposed || (this.options.prefabCachePolicy === "releaseUnused" && !this.options.retainPrefabIds?.includes(id)))
+            this.releaseUnused(id);
     }
 
     /** Explicit preloads stay warm until consumed, trimmed, or disposed. */
